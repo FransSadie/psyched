@@ -1,36 +1,121 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PSYCHED
 
-## Getting Started
+PSYCHED is a journaling-based mental performance coach built with Next.js, PostgreSQL, and Ollama running locally. Users write a daily entry, add a few self-ratings, and receive a structured psychological read plus a practical coaching response with strong safety guardrails.
 
-First, run the development server:
+## What It Does
+
+- Authenticated journaling with custom email/password auth
+- Structured AI analysis before coaching output
+- Safety-gated responses for high-risk content
+- Dashboard with recent stats, streak, and patterns
+- Entry history and per-entry review pages
+- Settings for default tone and hard-nosed mode opt-in
+
+## Stack
+
+- Next.js 16 App Router
+- TypeScript
+- Tailwind CSS v4
+- PostgreSQL
+- Ollama local LLM API
+- Zod
+- React Hook Form
+- Vitest + Testing Library
+
+## Setup
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Copy env values:
+
+```bash
+cp .env.example .env.local
+```
+
+3. Create a PostgreSQL database and run [`database/schema.sql`](./database/schema.sql).
+
+4. Install and start Ollama locally:
+
+```bash
+ollama serve
+```
+
+5. Pull a model:
+
+```bash
+ollama pull gemma3
+```
+
+You can also use another local model such as `qwen3`.
+
+6. Fill in these environment variables:
+
+- `DATABASE_URL`
+- `OLLAMA_BASE_URL`
+- `OLLAMA_MODEL`
+- `OLLAMA_ANALYSIS_MODEL`
+- `OLLAMA_RESPONSE_MODEL`
+- `NEXT_PUBLIC_APP_URL`
+- `AUTH_SECRET`
+
+If `OLLAMA_ANALYSIS_MODEL` or `OLLAMA_RESPONSE_MODEL` is blank, the app falls back to `OLLAMA_MODEL`.
+
+7. Start the app:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## AI Pipeline
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. A journal entry is saved in `journal_entries`.
+2. Stage 1 extracts structured analysis JSON.
+3. The result is validated with Zod.
+4. Safety logic can override the requested coaching tone.
+5. Stage 3 generates structured coaching output.
+6. Analysis and coaching data are saved to Postgres.
 
-## Learn More
+If the model returns malformed JSON, the app retries once with a repair instruction. If validation still fails, the user gets a safe error message and no partial coaching data is stored.
 
-To learn more about Next.js, take a look at the following resources:
+## Ollama Notes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Default Ollama URL: `http://localhost:11434`
+- Default model in env example: `gemma3`
+- You can switch models by changing `OLLAMA_MODEL`
+- You can split analysis and response workloads by setting `OLLAMA_ANALYSIS_MODEL` and `OLLAMA_RESPONSE_MODEL`
+- Local models can be less reliable than hosted APIs for strict JSON, so the app enforces schema validation and retry logic server-side
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Safety
 
-## Deploy on Vercel
+This product is a coaching and self-reflection tool. It is not therapy, diagnosis, or crisis support. If serious risk flags are detected, the app avoids tough-love coaching and instead returns a supportive response that encourages reaching out to trusted support or emergency/crisis resources.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `npm run dev` - start local dev server
+- `npm run build` - build production app
+- `npm run start` - run production build
+- `npm run lint` - run ESLint
+- `npm run test` - run Vitest once
+
+## Deployment Notes
+
+- Vercel is the intended Next.js host.
+- PostgreSQL handles auth-backed user data and journaling records.
+- Keep auth and database secrets server-side only.
+- Local Ollama usage avoids shipping third-party API keys to the app runtime.
+
+## Screenshots
+
+Add screenshots here after local setup:
+
+- Login
+- Dashboard
+- New Journal Entry
+- Entry Detail
+- Settings
